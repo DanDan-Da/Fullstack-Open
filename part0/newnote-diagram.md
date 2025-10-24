@@ -1,12 +1,10 @@
-```mermaid
 sequenceDiagram
     participant browser
     participant server
 
     Note right of browser: User types a note and clicks "Save"
 
-    browser->>server: POST https://studies.cs.helsinki.fi/exampleapp/new_note
-payload: { content: "...", date: "..." }
+    browser->>server: POST https://studies.cs.helsinki.fi/exampleapp/new_note\npayload: { content: "...", date: "..." }
     activate server
     server-->>browser: 302 Found (Redirect to /exampleapp/notes)
     deactivate server
@@ -36,4 +34,3 @@ payload: { content: "...", date: "..." }
     deactivate server
 
     Note right of browser: Callback renders the notes, including the newly added one
-```
