@@ -26,8 +26,29 @@ const phoneList = [
   },
 ]
 
-app.get('/api/persons', (request, response) => {
-  response.json(phoneList)
+app.get('/api/persons', (req, res) => {
+  res.json(phoneList)
+})
+
+app.get('/api/persons/:id', (req, res) => {
+  const id = req.params.id
+  const person = phoneList.find((p) => p.id === id)
+
+  if (!person) {
+    return res.status(404).json({ error: 'No phone found' })
+  }
+
+  return res.json(person)
+})
+
+app.get('/info', (req, res) => {
+  const phoneListLength = phoneList.length
+  const time = new Date()
+
+  res.send(`
+    <p>Phonebook has info for ${phoneListLength} people</p>
+    <p>${time}</p>
+  `)
 })
 
 const PORT = process.env.PORT || 3001
