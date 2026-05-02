@@ -1,9 +1,14 @@
 const express = require('express')
 const app = express()
 
+const morgan = require('morgan')
 app.use(express.json())
+morgan.token('body', (req) => JSON.stringify(req.body))
+app.use(
+  morgan(':method :url :status :res[content-length] - :response-time ms :body')
+)
 
-const phoneList = [
+let phoneList = [
   {
     id: '1',
     name: 'Arto Hellas',
@@ -39,6 +44,48 @@ app.get('/api/persons/:id', (req, res) => {
   }
 
   return res.json(person)
+})
+
+// Lisäys
+app.post('/api/persons', (req, res) => {
+  const name = req.body.name
+  const number = req.body.number
+
+  //Checking section
+  if (!name || !number) {
+    return res.status(400).json({ error: 'name and number are required' })
+  }
+
+  const personinList = phoneList.find((p) => p.name === name)
+  if (personinList) {
+    return res.status(404).json({
+      error:
+        'The name already exists in the phonelist. Pick another name please.',
+    })
+  }
+  // Objekti
+  const newPhone = {
+    id: String(Math.floor(Math.random() * 1000)),
+    name: name,
+    number: number,
+  }
+
+  phoneList.push(newPhone)
+  res.status(201).json(newPhone)
+})
+
+// Poisto
+app.delete('/api/persons/:id', (req, res) => {
+  const id = req.params.id
+  const person = phoneList.find((p) => p.id === id)
+
+  if (!person) {
+    return res.status(404).json({ error: 'No phone found' })
+  }
+
+  phoneList = phoneList.filter((p) => p.id !== id)
+
+  return res.status(204).end()
 })
 
 app.get('/info', (req, res) => {
