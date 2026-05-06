@@ -2,6 +2,7 @@ const express = require('express')
 const app = express()
 const cors = require('cors')
 app.use(cors())
+app.use(express.static('build'))
 
 const morgan = require('morgan')
 app.use(express.json())
@@ -74,6 +75,19 @@ app.post('/api/persons', (req, res) => {
 
   phoneList.push(newPhone)
   res.status(201).json(newPhone)
+})
+
+app.put('/api/persons/:id', (req, res) => {
+  const id = req.params.id
+  const { number } = req.body
+  const person = phoneList.find((p) => p.id === id)
+
+  if (!person) {
+    return res.status(404).json({ error: 'No phone found' })
+  }
+
+  person.number = number
+  res.json(person)
 })
 
 // Poisto
