@@ -1,6 +1,7 @@
 require('dotenv').config()
 
 const express = require('express')
+const Person = require('./models/person')
 const app = express()
 const cors = require('cors')
 app.use(cors())
@@ -13,42 +14,22 @@ app.use(
   morgan(':method :url :status :res[content-length] - :response-time ms :body'),
 )
 
-let phoneList = [
-  {
-    id: '1',
-    name: 'Arto Hellas',
-    number: '040-123456',
-  },
-  {
-    id: '2',
-    name: 'Ada Lovelace',
-    number: '39-44-5323523',
-  },
-  {
-    id: '3',
-    name: 'Dan Abramov',
-    number: '12-43-234345',
-  },
-  {
-    id: '4',
-    name: 'Mary Poppendieck',
-    number: '39-23-6423122',
-  },
-]
-
 app.get('/api/persons', (req, res) => {
-  res.json(phoneList)
+  Person.find({}).then((persons) => {
+    res.json(persons)
+  })
 })
 
-app.get('/api/persons/:id', (req, res) => {
-  const id = req.params.id
-  const person = phoneList.find((p) => p.id === id)
-
-  if (!person) {
-    return res.status(404).json({ error: 'No phone found' })
-  }
-
-  return res.json(person)
+app.get('/api/persons/:id', (req, res, next) => {
+    Person.findById(req.params.id)
+        .then(person => {
+            if (person) {
+                res.json(person)
+            } else {
+                res.status(404).end()
+            }
+        })
+        .catch(error => next(error))
 })
 
 // Lisäys
@@ -61,60 +42,65 @@ app.post('/api/persons', (req, res) => {
     return res.status(400).json({ error: 'name and number are required' })
   }
 
-  const personinList = phoneList.find((p) => p.name === name)
-  if (personinList) {
-    return res.status(404).json({
-      error:
-        'The name already exists in the phonelist. Pick another name please.',
-    })
-  }
-  // Objekti
-  const newPhone = {
-    id: String(Math.floor(Math.random() * 1000)),
-    name: name,
-    number: number,
-  }
+  const person = new Person({ name: name, number: number })
+  person.save().then(savedPerson => {
 
-  phoneList.push(newPhone)
-  res.status(201).json(newPhone)
+    res.status(201).json(savedPerson)
+
+  })
 })
 
-app.put('/api/persons/:id', (req, res) => {
-  const id = req.params.id
-  const { number } = req.body
-  const person = phoneList.find((p) => p.id === id)
+app.put('/api/persons/:id', (req, res, next) => {
+  const { name, number } = req.body
 
-  if (!person) {
-    return res.status(404).json({ error: 'No phone found' })
-  }
+  Person.findById(req.params.id)
+      .then(person => {
+        if (person === null || person === undefined) {
+          return res.status(404).json({ error: 'No such person' })
+        }
 
-  person.number = number
-  res.json(person)
+        person.name = name
+        person.number = number
+
+        return person.save().then(savedPerson => {
+          res.json(savedPerson)
+        })
+      })
+      .catch(error => {next(error)})
 })
 
 // Poisto
-app.delete('/api/persons/:id', (req, res) => {
-  const id = req.params.id
-  const person = phoneList.find((p) => p.id === id)
-
-  if (!person) {
-    return res.status(404).json({ error: 'No phone found' })
-  }
-
-  phoneList = phoneList.filter((p) => p.id !== id)
-
-  return res.status(204).end()
+app.delete('/api/persons/:id', (req, res, next) => {
+  Person.findByIdAndDelete(req.params.id)
+      .then(result => {
+        res.status(204).end()
+      })
+      .catch(error => next(error))
 })
 
 app.get('/info', (req, res) => {
-  const phoneListLength = phoneList.length
-  const time = new Date()
+  Person.find({}).then((persons) => {
+    const phoneListLength = persons.length
+    const time = new Date()
 
-  res.send(`
-    <p>Phonebook has info for ${phoneListLength} people</p>
-    <p>${time}</p>
-  `)
+    res.send(`
+      <p>Phonebook has info for ${phoneListLength} people</p>
+      <p>${time}</p>
+    `)
+  })
 })
+
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message)
+
+  if (error.name === 'CastError') {
+    return response.status(400).send({ error: 'malformatted id' })
+  }
+
+  next(error)
+}
+
+app.use(errorHandler)
 
 const PORT = process.env.PORT || 3001
 
