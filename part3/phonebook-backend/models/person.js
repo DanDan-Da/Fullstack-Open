@@ -8,8 +8,14 @@ mongoose
   .catch((err) => console.log('error connecting:', err.message))
 
 const personSchema = new mongoose.Schema({
-  name: String,
-  number: String,
+  name: {
+    type: String,
+    minlength: [3, 'Name must be at least 3 characters long'],
+  },
+  number: {
+    type: String,
+    minlength: [8, 'Number must be at least 8 characters long'],
+  },
 })
 
 personSchema.set('toJSON', {
